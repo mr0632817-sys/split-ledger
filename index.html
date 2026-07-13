@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0B3D2E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Split Ledger">
+<title>Split Ledger — ABM IT</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230B3D2E'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='%23C9A227' stroke-width='2.5'/%3E%3Ctext x='50' y='60' font-size='34' text-anchor='middle' fill='%23C9A227' font-family='Georgia,serif'%3EA%3C/text%3E%3C/svg%3E">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --emerald:      #0B3D2E;
+  --emerald-deep: #072A20;
+  --emerald-mid:  #145741;
+  --gold:         #C9A227;
+  --gold-soft:    #E4C86B;
+  --gold-pale:    #F5EDD3;
+  --ivory:        #FAF6EC;
+  --paper:        #FFFFFF;
+  --ink:          #1E2420;
+  --ink-soft:     #5B6560;
+  --hairline:     #E2DCC4;
+  --brick:        #A13D3D;
+  --brick-pale:   #F5E4E1;
+  --forest-pale:  #E4EEE7;
+  --amber:        #B8860B;
+  --amber-pale:   #F6ECD3;
+  --radius: 12px;
+  --shadow: 0 2px 16px rgba(11,61,46,0.08);
+  --shadow-lift: 0 8px 28px rgba(11,61,46,0.14);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{overscroll-behavior-y:none;}
+body{
+  background:var(--ivory); color:var(--ink);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  min-height:100vh; padding-bottom:34px; font-size:15px;
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(201,162,39,0.05), transparent 45%),
+    radial-gradient(circle at 0% 100%, rgba(11,61,46,0.04), transparent 40%);
+  background-attachment:fixed;
+}
+.serif{font-family:'Fraunces',Georgia,serif;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,var(--emerald-deep),var(--emerald) 65%,var(--emerald-mid));display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease;}
+#splash.hide{opacity:0;pointer-events:none;}
+.splash-seal{width:92px;height:92px;border-radius:50%;border:2.5px solid var(--gold);display:flex;align-items:center;justify-content:center;margin-bottom:20px;position:relative;animation:sealpulse 2.2s ease-in-out infinite;}
+.splash-seal::before{content:'';position:absolute;inset:6px;border:1px solid rgba(201,162,39,0.4);border-radius:50%;}
+.splash-seal-letter{font-family:'Fraunces',serif;font-size:38px;color:var(--gold);font-weight:600;}
+@keyframes sealpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.045);opacity:0.88}}
+.splash-co{font-family:'Fraunces',serif;font-size:27px;font-weight:600;color:var(--ivory);letter-spacing:.3px;}
+.splash-tag{font-size:10.5px;color:var(--gold-soft);letter-spacing:3px;text-transform:uppercase;margin-top:6px;font-weight:500;}
+.splash-app{font-size:15px;color:rgba(250,246,236,0.72);margin-top:24px;font-family:'Fraunces',serif;font-style:italic;}
+.splash-rule{width:130px;height:1px;background:rgba(201,162,39,0.35);margin-top:26px;position:relative;overflow:hidden;}
+.splash-rule::after{content:'';position:absolute;left:-100%;top:0;width:100%;height:100%;background:var(--gold);animation:sweep 1.6s ease-out forwards;}
+@keyframes sweep{to{left:100%}}
+
+/* HEADER */
+.header{background:linear-gradient(120deg,var(--emerald-deep),var(--emerald));position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(7,42,32,0.3);border-bottom:1px solid rgba(201,162,39,0.25);}
+.header-inner{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;max-width:760px;margin:0 auto;gap:10px;}
+.hbrand{display:flex;align-items:center;gap:12px;min-width:0;}
+.hseal{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:16px;color:var(--gold);font-weight:600;position:relative;flex-shrink:0;}
+.hseal::before{content:'';position:absolute;inset:3px;border:0.5px solid rgba(201,162,39,0.35);border-radius:50%;}
+.hco{font-family:'Fraunces',serif;font-size:15px;font-weight:600;color:var(--ivory);letter-spacing:.2px;white-space:nowrap;}
+.happ{font-size:10px;color:var(--gold-soft);letter-spacing:1px;text-transform:uppercase;margin-top:1px;white-space:nowrap;}
+.hbtns{display:flex;gap:6px;flex-shrink:0;}
+.hbtn{background:transparent;border:1px solid rgba(201,162,39,0.5);color:var(--gold-soft);font-size:10.5px;font-weight:600;padding:6px 10px;border-radius:16px;cursor:pointer;letter-spacing:.2px;transition:all .2s;white-space:nowrap;}
+.hbtn:active{background:rgba(201,162,39,0.15);}
+
+/* TABS */
+.tabs{background:var(--paper);border-bottom:1px solid var(--hairline);overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.tabs::-webkit-scrollbar{display:none;}
+.tabs-inner{display:flex;max-width:760px;margin:0 auto;min-width:max-content;}
+.tab{padding:13px 17px;font-size:11.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;border-bottom:2.5px solid transparent;white-space:nowrap;transition:all .2s;letter-spacing:.4px;text-transform:uppercase;}
+.tab.active{color:var(--emerald);border-bottom-color:var(--gold);}
+
+/* CONTENT */
+.content{padding:16px;max-width:760px;margin:0 auto;}
+.page{display:none;}.page.active{display:block;}
+
+/* CARDS */
+.card{background:var(--paper);border:1px solid var(--hairline);border-radius:var(--radius);padding:20px;margin-bottom:14px;box-shadow:var(--shadow);position:relative;}
+.card-title-wrap{display:flex;flex-direction:column;margin-bottom:16px;}
+.eyebrow{font-family:'Inter',sans-serif;font-size:9.5px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:1.4px;display:block;margin-bottom:3px;}
+.card-title{font-family:'Fraunces',serif;font-size:16px;font-weight:600;color:var(--emerald);letter-spacing:.1px;}
+
+/* INPUTS */
+.ig{margin-bottom:13px;}
+.ig label{display:block;font-size:11.5px;color:var(--ink-soft);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.irow{display:flex;gap:10px;}
+input,select{width:100%;background:var(--ivory);border:1.5px solid var(--hairline);border-radius:8px;padding:11px 13px;color:var(--ink);font-family:'Inter',sans-serif;font-size:14.5px;outline:none;transition:all .2s;}
+input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,39,.14);background:var(--paper);}
+select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235B6560' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:36px;}
+
+/* BUTTONS */
+.btn{padding:11px 18px;border-radius:8px;border:none;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap;letter-spacing:.5px;text-transform:uppercase;}
+.btn-primary{background:var(--emerald);color:var(--ivory);box-shadow:0 3px 10px rgba(11,61,46,.28);}
+.btn-primary:active{background:var(--emerald-deep);transform:scale(.98);}
+.btn-ghost{background:transparent;color:var(--ink-soft);border:1.5px solid var(--hairline);}
+.btn-danger{background:var(--brick-pale);color:var(--brick);border:1px solid #E8C5C0;}
+.btn-full{width:100%;padding:14px;font-size:13px;}
+.btn-sm{padding:7px 12px;font-size:10.5px;}
+
+/* MEMBER CHIPS */
+.members-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.member-chip{display:flex;align-items:center;gap:8px;background:var(--ivory);border:1px solid var(--hairline);border-radius:20px;padding:7px 14px;font-size:13.5px;font-weight:500;}
+.member-avatar{width:24px;height:24px;border-radius:50%;background:var(--emerald);color:var(--ivory);font-family:'Fraunces',serif;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.member-chip .del{color:#C9C2A6;cursor:pointer;font-size:17px;line-height:1;margin-left:2px;}
+
+/* TRIP CARD */
+.trip-card{background:var(--paper);border:1.5px solid var(--hairline);border-radius:var(--radius);padding:16px 18px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all .15s;box-shadow:var(--shadow);}
+.trip-card:active{background:var(--gold-pale);}
+.trip-card.selected{border-color:var(--gold);background:var(--gold-pale);}
+.trip-card-name{font-family:'Fraunces',serif;font-size:16px;font-weight:600;color:var(--emerald);}
+.trip-card-meta{font-size:11.5px;color:var(--ink-soft);margin-top:3px;}
+.badge{display:inline-block;font-size:9.5px;font-weight:700;border-radius:10px;padding:2px 9px;margin-left:7px;vertical-align:middle;background:var(--emerald);color:var(--ivory);text-transform:uppercase;letter-spacing:.4px;}
+
+/* EXPENSE ITEMS */
+.exp-item{background:var(--paper);border:1px solid var(--hairline);border-radius:10px;padding:13px 16px;margin-bottom:8px;position:relative;box-shadow:var(--shadow);}
+.exp-top{display:flex;justify-content:space-between;align-items:flex-start;}
+.exp-desc{font-size:14.5px;font-weight:600;font-family:'Inter',sans-serif;}
+.exp-amount{font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:600;color:var(--emerald);}
+.exp-meta{font-size:11px;color:var(--ink-soft);margin-top:4px;}
+.exp-del{position:absolute;top:11px;right:11px;color:#E5E0CC;cursor:pointer;font-size:19px;}
+
+/* SETTLEMENT */
+.settle-item{background:var(--gold-pale);border:1px solid rgba(201,162,39,.35);border-radius:10px;padding:13px 16px;margin-bottom:8px;display:flex;align-items:center;gap:10px;font-size:13.5px;box-shadow:var(--shadow);}
+.settle-arrow{color:var(--gold);font-size:17px;}
+.settle-amount{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--emerald);font-size:15px;}
+
+/* SUMMARY */
+.summary-stat{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--hairline);}
+.summary-stat:last-child{border-bottom:none;}
+.stat-name{font-size:14.5px;display:flex;align-items:center;gap:9px;}
+.stat-val{font-family:'IBM Plex Mono',monospace;font-size:14.5px;font-weight:700;}
+.stat-val.pos{color:var(--emerald);}
+.stat-val.neg{color:var(--brick);}
+.stat-val.zero{color:var(--ink-soft);}
+
+/* CHECK CHIPS */
+.checkbox-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.check-chip{padding:7px 14px;border-radius:20px;border:1.5px solid var(--hairline);background:var(--ivory);font-size:12.5px;cursor:pointer;transition:all .15s;user-select:none;font-weight:500;}
+.check-chip.selected{background:var(--gold-pale);border-color:var(--gold);color:var(--emerald);font-weight:700;}
+
+.sec-label{font-family:'Inter',sans-serif;font-size:10.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:1.2px;margin:20px 0 10px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--hairline);}
+
+.total-box{background:linear-gradient(120deg,var(--emerald-deep),var(--emerald));border-radius:14px;padding:22px;text-align:center;margin-bottom:16px;box-shadow:var(--shadow-lift);border:1px solid rgba(201,162,39,.3);}
+.total-box .label{font-size:10.5px;color:var(--gold-soft);font-weight:700;text-transform:uppercase;letter-spacing:1.2px;}
+.total-box .amount{font-family:'Fraunces',serif;font-size:34px;font-weight:600;color:var(--ivory);margin-top:6px;}
+
+.empty{text-align:center;padding:40px 20px;color:var(--ink-soft);font-size:13.5px;}
+.empty-icon{font-size:34px;margin-bottom:12px;opacity:.5;}
+
+.footer{background:var(--emerald-deep);padding:20px;text-align:center;margin-top:26px;}
+.footer-seal{width:30px;height:30px;border-radius:50%;border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-family:'Fraunces',serif;color:var(--gold);font-size:13px;font-weight:600;}
+.footer-co{font-family:'Fraunces',serif;font-size:14px;font-weight:600;color:var(--ivory);}
+.footer-ct{font-size:11px;color:rgba(250,246,236,.6);margin-top:4px;letter-spacing:.3px;}
+
+/* INSTALL BANNER */
+.install-banner{background:linear-gradient(120deg,var(--emerald-deep),var(--emerald));border-radius:12px;padding:15px 17px;margin-bottom:16px;display:none;align-items:center;gap:13px;box-shadow:var(--shadow-lift);border:1px solid rgba(201,162,39,.3);}
+.install-banner.show{display:flex;}
+.install-icon{width:34px;height:34px;border-radius:50%;border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;color:var(--gold);}
+.install-text{flex:1;color:var(--ivory);}
+.install-title{font-family:'Fraunces',serif;font-size:13.5px;font-weight:600;}
+.install-sub{font-size:11px;color:rgba(250,246,236,.68);margin-top:2px;}
+.install-close{color:rgba(250,246,236,.5);font-size:20px;cursor:pointer;flex-shrink:0;padding:4px;}
+
+/* DATA MANAGEMENT CARD */
+.data-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.data-btn{background:var(--ivory);border:1.5px solid var(--hairline);border-radius:10px;padding:14px;text-align:center;cursor:pointer;transition:all .15s;}
+.data-btn:active{background:var(--gold-pale);border-color:var(--gold);}
+.data-btn-icon{font-size:22px;margin-bottom:6px;}
+.data-btn-label{font-size:12px;font-weight:700;color:var(--emerald);text-transform:uppercase;letter-spacing:.4px;}
+.data-btn-sub{font-size:10.5px;color:var(--ink-soft);margin-top:2px;}
+#restoreFileInput{display:none;}
+
+.export-menu{display:flex;gap:8px;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-seal"><span class="splash-seal-letter">A</span></div>
+  <div class="splash-co">ABM IT</div>
+  <div class="splash-tag">Smart Digital Solutions</div>
+  <div class="splash-app">Split Ledger</div>
+  <div class="splash-rule"></div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="hbrand">
+      <div class="hseal">A</div>
+      <div><div class="hco">ABM IT</div><div class="happ">Split Ledger</div></div>
+    </div>
+    <div class="hbtns">
+      <button class="hbtn" onclick="exportPDF()">PDF</button>
+      <button class="hbtn" onclick="exportExcel()">Excel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tabs-inner">
+    <div class="tab active" onclick="switchTab('trips')">Trips</div>
+    <div class="tab" onclick="switchTab('members')">Members</div>
+    <div class="tab" onclick="switchTab('expenses')">Expenses</div>
+    <div class="tab" onclick="switchTab('summary')">Settlement</div>
+    <div class="tab" onclick="switchTab('data')">Data</div>
+  </div>
+</div>
+
+<!-- TRIPS -->
+<div class="page active content" id="page-trips">
+  <div class="install-banner" id="installBanner">
+    <div class="install-icon">↓</div>
+    <div class="install-text">
+      <div class="install-title">Install Split Ledger on your device</div>
+      <div class="install-sub" id="installInstructions">Tap Share, then "Add to Home Screen"</div>
+    </div>
+    <div class="install-close" onclick="dismissInstall()">×</div>
+  </div>
+  <div class="card">
+    <div class="card-title-wrap"><span class="eyebrow">New Group</span><div class="card-title">Create a Trip</div></div>
+    <div class="ig">
+      <label>Trip Name</label>
+      <div class="irow">
+        <input id="tripName" type="text" placeholder="e.g. Cox's Bazar Tour, Monthly Mess...">
+        <button class="btn btn-primary" onclick="addTrip()">Add</button>
+      </div>
+    </div>
+  </div>
+  <div class="sec-label">All Trips</div>
+  <div id="tripsList"></div>
+</div>
+
+<!-- MEMBERS -->
+<div class="page content" id="page-members">
+  <div id="currentTripBanner"></div>
+  <div class="card">
+    <div class="card-title-wrap"><span class="eyebrow">Group</span><div class="card-title">Add Members</div></div>
+    <div class="ig">
+      <label>Name</label>
+      <div class="irow">
+        <input id="memberName" type="text" placeholder="Member's name">
+        <button class="btn btn-primary" onclick="addMember()">Add</button>
+      </div>
+    </div>
+    <div id="membersList"></div>
+  </div>
+</div>
+
+<!-- EXPENSES -->
+<div class="page content" id="page-expenses">
+  <div id="expCurrentTripBanner"></div>
+  <div class="card">
+    <div class="card-title-wrap"><span class="eyebrow">New Entry</span><div class="card-title">Add Expense</div></div>
+    <div class="ig">
+      <label>Description</label>
+      <input id="expDesc" type="text" placeholder="e.g. Dinner, Bus fare, Hotel...">
+    </div>
+    <div class="irow" style="margin-bottom:13px;">
+      <div class="ig" style="flex:1;margin:0;">
+        <label>Amount ($)</label>
+        <input id="expAmount" type="number" placeholder="0" min="0">
+      </div>
+      <div class="ig" style="flex:1;margin:0;">
+        <label>Paid By</label>
+        <select id="expPayer"></select>
+      </div>
+    </div>
+    <div class="ig">
+      <label>Split Among</label>
+      <div style="margin-bottom:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="selectAllSplit()">Select All</button>
+      </div>
+      <div id="splitList" class="checkbox-list"></div>
+    </div>
+    <button class="btn btn-primary btn-full" style="margin-top:12px;" onclick="addExpense()">Add Expense</button>
+  </div>
+  <div class="sec-label">Expense History</div>
+  <div id="expensesList"></div>
+</div>
+
+<!-- SUMMARY -->
+<div class="page content" id="page-summary">
+  <div id="summCurrentTripBanner"></div>
+  <div id="summaryContent"></div>
+</div>
+
+<!-- DATA MANAGEMENT -->
+<div class="page content" id="page-data">
+  <div class="card">
+    <div class="card-title-wrap"><span class="eyebrow">Safety</span><div class="card-title">Backup &amp; Restore</div></div>
+    <p style="font-size:13px;color:var(--ink-soft);margin-bottom:16px;line-height:1.6;">Your data lives only on this device's browser. Download a backup file regularly, and restore it any time — even on a different phone or browser.</p>
+    <div class="data-actions">
+      <div class="data-btn" onclick="backupData()">
+        <div class="data-btn-icon">⬇</div>
+        <div class="data-btn-label">Backup</div>
+        <div class="data-btn-sub">Download .json file</div>
+      </div>
+      <div class="data-btn" onclick="document.getElementById('restoreFileInput').click()">
+        <div class="data-btn-icon">⬆</div>
+        <div class="data-btn-label">Restore</div>
+        <div class="data-btn-sub">Upload .json file</div>
+      </div>
+    </div>
+    <input type="file" id="restoreFileInput" accept="application/json" onchange="restoreData(event)">
+  </div>
+  <div class="card">
+    <div class="card-title-wrap"><span class="eyebrow">Export</span><div class="card-title">Reports</div></div>
+    <p style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;">Export the currently selected trip as a formatted document.</p>
+    <div class="export-menu">
+      <button class="btn btn-primary" onclick="exportPDF()">Export as PDF</button>
+      <button class="btn btn-primary" onclick="exportExcel()">Export as Excel</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title-wrap"><span class="eyebrow">Danger Zone</span><div class="card-title">Reset All Data</div></div>
+    <p style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;">This permanently deletes all trips, members and expenses from this device. Back up first if unsure.</p>
+    <button class="btn btn-danger btn-full" onclick="resetAllData()">Erase Everything</button>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-seal">A</div>
+  <div class="footer-co">ABM IT</div>
+  <div class="footer-ct">+8801312567083 · Smart Digital Solutions</div>
+</div>
+
+<script>
+// ══════════════ DATA LAYER ══════════════
+const STORAGE_KEY = 'abmit_split_ledger_v1';
+function loadData() {
+  try { const raw=localStorage.getItem(STORAGE_KEY); return raw?JSON.parse(raw):{trips:[],currentTripId:null}; }
+  catch { return {trips:[],currentTripId:null}; }
+}
+function saveData(data){ localStorage.setItem(STORAGE_KEY,JSON.stringify(data)); }
+let appData = loadData();
+function currentTrip(){ return appData.trips.find(t=>t.id===appData.currentTripId)||null; }
+
+// ══════════════ SPLASH ══════════════
+window.addEventListener('load',()=>{ setTimeout(()=>document.getElementById('splash').classList.add('hide'),1700); });
+
+// ══════════════ INSTALL BANNER ══════════════
+function detectPlatform() {
+  const ua=navigator.userAgent;
+  const isIOS=/iPad|iPhone|iPod/.test(ua)&&!window.MSStream;
+  const isAndroid=/Android/.test(ua);
+  const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;
+  return {isIOS,isAndroid,isStandalone};
+}
+function initInstallBanner() {
+  const p=detectPlatform();
+  if(p.isStandalone) return;
+  if(localStorage.getItem('abmit_split_install_dismissed')==='1') return;
+  const banner=document.getElementById('installBanner');
+  const instr=document.getElementById('installInstructions');
+  if(!banner) return;
+  if(p.isIOS){ instr.textContent='Tap the Share icon below, then "Add to Home Screen"'; banner.classList.add('show'); }
+  else if(p.isAndroid){ instr.textContent='Tap ⋮ menu (top right), then "Add to Home screen"'; banner.classList.add('show'); }
+  else { instr.textContent='Use your browser menu to "Add to Home Screen" or bookmark this page'; banner.classList.add('show'); }
+}
+function dismissInstall(){ document.getElementById('installBanner').classList.remove('show'); localStorage.setItem('abmit_split_install_dismissed','1'); }
+
+// ══════════════ TABS ══════════════
+function switchTab(tab) {
+  const tabs=['trips','members','expenses','summary','data'];
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',tabs[i]===tab));
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  renderAll();
+}
+
+// ══════════════ TRIPS ══════════════
+function addTrip() {
+  const name=document.getElementById('tripName').value.trim();
+  if(!name) return;
+  const trip={id:Date.now().toString(),name,members:[],expenses:[],createdAt:new Date().toLocaleDateString('en-US')};
+  appData.trips.unshift(trip);
+  appData.currentTripId=trip.id;
+  saveData(appData);
+  document.getElementById('tripName').value='';
+  renderTrips();
+}
+function selectTrip(id){ appData.currentTripId=id; saveData(appData); renderAll(); }
+function deleteTrip(id) {
+  if(!confirm('Delete this trip and all its data?')) return;
+  appData.trips=appData.trips.filter(t=>t.id!==id);
+  if(appData.currentTripId===id) appData.currentTripId=appData.trips[0]?.id||null;
+  saveData(appData); renderTrips();
+}
+function renderTrips() {
+  const el=document.getElementById('tripsList');
+  if(!appData.trips.length){ el.innerHTML='<div class="empty"><div class="empty-icon">◇</div>No trips yet<br>Create your first trip above</div>'; return; }
+  el.innerHTML=appData.trips.map(t=>`
+    <div class="trip-card ${t.id===appData.currentTripId?'selected':''}" onclick="selectTrip('${t.id}')">
+      <div>
+        <div class="trip-card-name">${t.name} ${t.id===appData.currentTripId?'<span class="badge">Active</span>':''}</div>
+        <div class="trip-card-meta">${t.members.length} members · ${t.expenses.length} expenses · ${t.createdAt}</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteTrip('${t.id}')">Delete</button>
+    </div>`).join('');
+}
+
+// ══════════════ MEMBERS ══════════════
+function addMember() {
+  const trip=currentTrip();
+  if(!trip){ alert('Please select a trip first.'); return; }
+  const name=document.getElementById('memberName').value.trim();
+  if(!name) return;
+  if(trip.members.includes(name)){ alert('A member with this name already exists.'); return; }
+  trip.members.push(name);
+  saveData(appData);
+  document.getElementById('memberName').value='';
+  renderMembers(); renderExpenses();
+}
+function removeMember(name) {
+  const trip=currentTrip(); if(!trip) return;
+  trip.members=trip.members.filter(m=>m!==name);
+  saveData(appData); renderMembers(); renderExpenses();
+}
+function renderMembers() {
+  const trip=currentTrip();
+  document.getElementById('currentTripBanner').innerHTML = trip
+    ? `<div class="card" style="padding:14px 18px;margin-bottom:16px;"><span class="eyebrow" style="margin:0;">Active Trip</span><div class="card-title" style="margin:0;">${trip.name}</div></div>`
+    : `<div class="card" style="padding:14px 18px;margin-bottom:16px;color:var(--ink-soft);font-size:13.5px;">No trip selected — go to Trips tab first.</div>`;
+  const el=document.getElementById('membersList');
+  if(!trip||!trip.members.length){ el.innerHTML='<div style="color:var(--ink-soft);font-size:13.5px;text-align:center;padding:20px 0;">No members added yet</div>'; return; }
+  el.innerHTML=`<div class="members-wrap">${trip.members.map(m=>`
+    <div class="member-chip"><div class="member-avatar">${m[0].toUpperCase()}</div>${m}<span class="del" onclick="removeMember('${m}')">×</span></div>`).join('')}</div>`;
+}
+
+// ══════════════ EXPENSES ══════════════
+let selectedSplit=[];
+function selectAllSplit(){ const t=currentTrip(); if(!t) return; selectedSplit=[...t.members]; renderSplitChips(); }
+function toggleSplit(name){ selectedSplit.includes(name)?selectedSplit=selectedSplit.filter(m=>m!==name):selectedSplit.push(name); renderSplitChips(); }
+function renderSplitChips() {
+  const trip=currentTrip(); const el=document.getElementById('splitList');
+  if(!trip){ el.innerHTML=''; return; }
+  el.innerHTML=trip.members.map(m=>`<div class="check-chip ${selectedSplit.includes(m)?'selected':''}" onclick="toggleSplit('${m}')">${m}</div>`).join('');
+}
+function addExpense() {
+  const trip=currentTrip(); if(!trip){ alert('Please select a trip first.'); return; }
+  const desc=document.getElementById('expDesc').value.trim();
+  const amount=parseFloat(document.getElementById('expAmount').value);
+  const payer=document.getElementById('expPayer').value;
+  if(!desc||!amount||!payer||!selectedSplit.length){ alert('Please fill all fields and select at least one member to split with.'); return; }
+  trip.expenses.push({id:Date.now().toString(),desc,amount,payer,splitAmong:[...selectedSplit],date:new Date().toISOString().split('T')[0]});
+  saveData(appData);
+  document.getElementById('expDesc').value=''; document.getElementById('expAmount').value='';
+  selectedSplit=[]; renderExpenses();
+}
+function deleteExpense(id) {
+  const trip=currentTrip(); if(!trip) return;
+  trip.expenses=trip.expenses.filter(e=>e.id!==id); saveData(appData); renderExpenses();
+}
+function renderExpenses() {
+  const trip=currentTrip();
+  document.getElementById('expCurrentTripBanner').innerHTML = trip
+    ? `<div class="card" style="padding:14px 18px;margin-bottom:16px;"><span class="eyebrow" style="margin:0;">Active Trip</span><div class="card-title" style="margin:0;">${trip.name}</div></div>`
+    : `<div class="card" style="padding:14px 18px;margin-bottom:16px;color:var(--ink-soft);font-size:13.5px;">No trip selected — go to Trips tab first.</div>`;
+  const payerEl=document.getElementById('expPayer');
+  payerEl.innerHTML = trip ? `<option value="">-- Payer --</option>`+trip.members.map(m=>`<option>${m}</option>`).join('') : `<option value="">-- No members --</option>`;
+  renderSplitChips();
+  const el=document.getElementById('expensesList');
+  if(!trip||!trip.expenses.length){ el.innerHTML='<div class="empty"><div class="empty-icon">◇</div>No expenses recorded yet</div>'; return; }
+  el.innerHTML=[...trip.expenses].reverse().map(e=>`
+    <div class="exp-item">
+      <div class="exp-top">
+        <div>
+          <div class="exp-desc">${e.desc}</div>
+          <div class="exp-meta">Paid by ${e.payer} · split among ${e.splitAmong.join(', ')} · ${e.date}</div>
+        </div>
+        <div style="text-align:right;padding-right:26px;">
+          <div class="exp-amount">$${e.amount.toLocaleString('en-US')}</div>
+          <div style="font-size:10.5px;color:var(--ink-soft);">$${(e.amount/e.splitAmong.length).toFixed(2)} each</div>
+        </div>
+      </div>
+      <span class="exp-del" onclick="deleteExpense('${e.id}')">×</span>
+    </div>`).join('');
+}
+
+// ══════════════ SETTLEMENT ══════════════
+function calculateBalances(trip) {
+  const balances={};
+  trip.members.forEach(m=>balances[m]=0);
+  trip.expenses.forEach(e=>{
+    const share=e.amount/e.splitAmong.length;
+    balances[e.payer]=(balances[e.payer]||0)+e.amount;
+    e.splitAmong.forEach(m=>balances[m]=(balances[m]||0)-share);
+  });
+  return balances;
+}
+function calculateSettlements(balances) {
+  const debtors=[],creditors=[];
+  Object.entries(balances).forEach(([name,bal])=>{ if(bal>0.01)creditors.push({name,amount:bal}); else if(bal<-0.01)debtors.push({name,amount:-bal}); });
+  const settlements=[]; let i=0,j=0;
+  const d=debtors.map(x=>({...x})),c=creditors.map(x=>({...x}));
+  while(i<d.length&&j<c.length){
+    const pay=Math.min(d[i].amount,c[j].amount);
+    settlements.push({from:d[i].name,to:c[j].name,amount:pay});
+    d[i].amount-=pay; c[j].amount-=pay;
+    if(d[i].amount<0.01)i++; if(c[j].amount<0.01)j++;
+  }
+  return settlements;
+}
+function renderSummary() {
+  const trip=currentTrip();
+  document.getElementById('summCurrentTripBanner').innerHTML = trip
+    ? `<div class="card" style="padding:14px 18px;margin-bottom:16px;"><span class="eyebrow" style="margin:0;">Active Trip</span><div class="card-title" style="margin:0;">${trip.name}</div></div>`
+    : `<div class="card" style="padding:14px 18px;margin-bottom:16px;color:var(--ink-soft);font-size:13.5px;">No trip selected — go to Trips tab first.</div>`;
+  const el=document.getElementById('summaryContent');
+  if(!trip||!trip.expenses.length){ el.innerHTML='<div class="empty"><div class="empty-icon">◇</div>No expenses recorded yet</div>'; return; }
+  const total=trip.expenses.reduce((s,e)=>s+e.amount,0);
+  const balances=calculateBalances(trip);
+  const settlements=calculateSettlements(balances);
+  const spent={}; trip.members.forEach(m=>spent[m]=0);
+  trip.expenses.forEach(e=>spent[e.payer]=(spent[e.payer]||0)+e.amount);
+
+  el.innerHTML=`
+    <div class="total-box"><div class="label">Total Trip Expense</div><div class="amount">$${total.toLocaleString('en-US')}</div></div>
+    <div class="card">
+      <div class="card-title-wrap"><span class="eyebrow">Contribution</span><div class="card-title">Who Paid How Much</div></div>
+      ${trip.members.map(m=>`
+        <div class="summary-stat">
+          <div class="stat-name"><div class="member-avatar" style="display:inline-flex;width:26px;height:26px;font-size:11px;">${m[0].toUpperCase()}</div>${m}</div>
+          <div class="stat-val">${spent[m]?`$${spent[m].toLocaleString('en-US')}`:'—'}</div>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title-wrap"><span class="eyebrow">Net Position</span><div class="card-title">Individual Balances</div></div>
+      ${trip.members.map(m=>{
+        const b=balances[m]; const cls=b>0.01?'pos':b<-0.01?'neg':'zero';
+        const label=b>0.01?`+$${b.toFixed(2)} to receive`:b<-0.01?`−$${Math.abs(b).toFixed(2)} owes`:'Settled';
+        return `<div class="summary-stat"><div class="stat-name">${m}</div><div class="stat-val ${cls}">${label}</div></div>`;
+      }).join('')}
+    </div>
+    <div class="sec-label">Settlement Plan — Who Pays Whom</div>
+    ${settlements.length===0
+      ? `<div class="empty" style="padding:24px;"><div class="empty-icon">✓</div>Everyone is settled!</div>`
+      : settlements.map(s=>`
+        <div class="settle-item">
+          <span style="font-weight:700;">${s.from}</span><span class="settle-arrow">→</span><span style="font-weight:700;">${s.to}</span>
+          <span class="settle-amount">$${s.amount.toFixed(2)}</span>
+        </div>`).join('')}`;
+}
+
+// ══════════════ PDF EXPORT ══════════════
+function exportPDF() {
+  const trip=currentTrip();
+  if(!trip){ alert('Please select a trip first.'); return; }
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const total=trip.expenses.reduce((s,e)=>s+e.amount,0);
+  const balances=calculateBalances(trip);
+  const settlements=calculateSettlements(balances);
+  const lm=20,rm=190; let y=20;
+
+  doc.setFillColor(7,42,32); doc.rect(0,0,210,36,'F');
+  doc.setFillColor(11,61,46); doc.rect(0,24,210,12,'F');
+  doc.setDrawColor(201,162,39); doc.setLineWidth(0.5); doc.line(0,36,210,36);
+  doc.setTextColor(250,246,236); doc.setFont('times','bold'); doc.setFontSize(20);
+  doc.text('ABM IT',lm,16);
+  doc.setFont('helvetica','normal'); doc.setFontSize(11);
+  doc.text('Smart Digital Solutions  |  +8801312567083',lm,28.5);
+  doc.setFontSize(10); doc.setFont('times','italic');
+  doc.text('Split Ledger — Group Expense Report',lm,33);
+  y=50; doc.setTextColor(0);
+
+  doc.setFont('times','bold'); doc.setFontSize(17);
+  doc.text(trip.name,lm,y); y+=7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(100);
+  doc.text(`Generated: ${new Date().toLocaleString()}  |  Members: ${trip.members.join(', ')}`,lm,y);
+  y+=10; doc.setTextColor(0);
+
+  doc.setFillColor(11,61,46);
+  doc.roundedRect(lm,y,rm-lm,16,3,3,'F');
+  doc.setTextColor(250,246,236); doc.setFont('times','bold'); doc.setFontSize(14);
+  doc.text(`Total Expense: $${total.toFixed(2)}`,lm+6,y+10.5);
+  y+=24; doc.setTextColor(0);
+
+  doc.setFont('times','bold'); doc.setFontSize(13);
+  doc.text('Expense Details',lm,y); y+=7;
+  doc.setFillColor(228,238,231); doc.rect(lm,y-1,rm-lm,7,'F');
+  doc.setFontSize(9); doc.setFont('helvetica','bold');
+  doc.text('Description',lm+2,y+4); doc.text('Paid By',100,y+4); doc.text('Split',135,y+4); doc.text('Amount',163,y+4); y+=8;
+  doc.setFont('helvetica','normal');
+  trip.expenses.forEach(e=>{
+    if(y>270){doc.addPage();y=20;}
+    doc.text(e.desc.substring(0,35),lm+2,y+4);
+    doc.text(e.payer,100,y+4);
+    doc.text(`${e.splitAmong.length} ppl`,135,y+4);
+    doc.text(`$${e.amount.toFixed(2)}`,163,y+4);
+    y+=7;
+  });
+  y+=8;
+
+  if(y>240){doc.addPage();y=20;}
+  doc.setFont('times','bold'); doc.setFontSize(13);
+  doc.text('Individual Balances',lm,y); y+=7; doc.setFontSize(10);
+  trip.members.forEach(m=>{
+    if(y>270){doc.addPage();y=20;}
+    const b=balances[m];
+    const label=b>0.01?`+$${b.toFixed(2)} (will receive)`:b<-0.01?`-$${Math.abs(b).toFixed(2)} (needs to pay)`:'Settled';
+    doc.setFont('helvetica','normal'); doc.text(`${m}:`,lm+2,y);
+    doc.setFont('helvetica','bold');
+    doc.setTextColor(b>0?11:b<0?161:100, b>0?61:b<0?61:100, b>0?46:b<0?61:100);
+    doc.text(label,lm+40,y); doc.setTextColor(0); y+=7;
+  }); y+=6;
+
+  if(y>240){doc.addPage();y=20;}
+  doc.setFont('times','bold'); doc.setFontSize(13); doc.setTextColor(0);
+  doc.text('Settlement Plan',lm,y); y+=7; doc.setFontSize(11);
+  if(!settlements.length){ doc.setFont('helvetica','italic'); doc.text('Everyone is settled!',lm+2,y); }
+  else { settlements.forEach(s=>{
+      if(y>270){doc.addPage();y=20;}
+      doc.setFont('helvetica','normal');
+      doc.text(`${s.from}  ->  ${s.to}:  $${s.amount.toFixed(2)}`,lm+2,y); y+=7;
+    });
+  }
+
+  doc.setFontSize(8); doc.setTextColor(150);
+  doc.text('Generated by ABM IT — Split Ledger | +8801312567083', lm, 287);
+  doc.save(`${trip.name.replace(/\s+/g,'_')}_ABM_IT.pdf`);
+}
+
+// ══════════════ EXCEL EXPORT ══════════════
+function exportExcel() {
+  const trip=currentTrip();
+  if(!trip){ alert('Please select a trip first.'); return; }
+  const balances=calculateBalances(trip);
+  const settlements=calculateSettlements(balances);
+  const total=trip.expenses.reduce((s,e)=>s+e.amount,0);
+
+  const wb=XLSX.utils.book_new();
+
+  // Sheet 1: Summary
+  const summaryRows=[
+    ['ABM IT — Split Ledger'],
+    ['Smart Digital Solutions | +8801312567083'],
+    [],
+    ['Trip', trip.name],
+    ['Generated', new Date().toLocaleString()],
+    ['Members', trip.members.join(', ')],
+    ['Total Expense', total],
+    []
+  ];
+  const wsSummary=XLSX.utils.aoa_to_sheet(summaryRows);
+  wsSummary['!cols']=[{wch:20},{wch:50}];
+  XLSX.utils.book_append_sheet(wb,wsSummary,'Summary');
+
+  // Sheet 2: Expenses
+  const expRows=[['Date','Description','Paid By','Split Among','People Count','Amount','Per Person']];
+  trip.expenses.forEach(e=>{
+    expRows.push([e.date,e.desc,e.payer,e.splitAmong.join(', '),e.splitAmong.length,e.amount,+(e.amount/e.splitAmong.length).toFixed(2)]);
+  });
+  const wsExp=XLSX.utils.aoa_to_sheet(expRows);
+  wsExp['!cols']=[{wch:12},{wch:28},{wch:14},{wch:28},{wch:10},{wch:10},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,wsExp,'Expenses');
+
+  // Sheet 3: Balances
+  const balRows=[['Member','Total Paid','Balance','Status']];
+  trip.members.forEach(m=>{
+    const paid=trip.expenses.filter(e=>e.payer===m).reduce((s,e)=>s+e.amount,0);
+    const b=balances[m];
+    const status=b>0.01?'Will Receive':b<-0.01?'Owes':'Settled';
+    balRows.push([m,paid,+b.toFixed(2),status]);
+  });
+  const wsBal=XLSX.utils.aoa_to_sheet(balRows);
+  wsBal['!cols']=[{wch:16},{wch:12},{wch:12},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,wsBal,'Balances');
+
+  // Sheet 4: Settlement Plan
+  const setRows=[['From','To','Amount']];
+  settlements.forEach(s=>setRows.push([s.from,s.to,+s.amount.toFixed(2)]));
+  if(!settlements.length) setRows.push(['—','Everyone is settled','—']);
+  const wsSet=XLSX.utils.aoa_to_sheet(setRows);
+  wsSet['!cols']=[{wch:16},{wch:16},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,wsSet,'Settlement Plan');
+
+  XLSX.writeFile(wb, `${trip.name.replace(/\s+/g,'_')}_ABM_IT.xlsx`);
+}
+
+// ══════════════ BACKUP / RESTORE ══════════════
+function backupData() {
+  const payload={
+    app:'ABM IT Split Ledger', version:1, exportedAt:new Date().toISOString(), data:appData
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`SplitLedger_Backup_${new Date().toISOString().split('T')[0]}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function restoreData(evt) {
+  const file=evt.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try {
+      const parsed=JSON.parse(e.target.result);
+      const incoming = parsed.data ? parsed.data : parsed;
+      if(!incoming.trips || !Array.isArray(incoming.trips)) throw new Error('Invalid file format');
+      if(!confirm('This will replace all current data on this device with the backup file. Continue?')) { evt.target.value=''; return; }
+      appData = incoming;
+      saveData(appData);
+      renderAll();
+      alert('Backup restored successfully.');
+    } catch(err) {
+      alert('Could not read this file. Please make sure it is a valid Split Ledger backup (.json).');
+    }
+    evt.target.value='';
+  };
+  reader.readAsText(file);
+}
+function resetAllData() {
+  if(!confirm('This will permanently erase ALL trips, members and expenses on this device. This cannot be undone. Continue?')) return;
+  if(!confirm('Are you absolutely sure? Consider backing up first.')) return;
+  appData={trips:[],currentTripId:null};
+  saveData(appData);
+  renderAll();
+  alert('All data has been erased.');
+}
+
+// ══════════════ INIT ══════════════
+function renderAll(){ renderTrips(); renderMembers(); renderExpenses(); renderSummary(); }
+renderAll();
+initInstallBanner();
+
+// Dynamic PWA manifest (embedded, no external file needed)
+(function(){
+  const manifest={
+    name:"Split Ledger - ABM IT", short_name:"Split Ledger",
+    start_url:window.location.href, display:"standalone",
+    background_color:"#FAF6EC", theme_color:"#0B3D2E",
+    icons:[{
+      src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230B3D2E'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='%23C9A227' stroke-width='2.5'/%3E%3Ctext x='50' y='62' font-size='34' text-anchor='middle' fill='%23C9A227' font-family='Georgia,serif'%3EA%3C/text%3E%3C/svg%3E",
+      sizes:"100x100", type:"image/svg+xml"
+    }]
+  };
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('link');
+  link.rel='manifest'; link.href=url;
+  document.head.appendChild(link);
+})();
+</script>
+</body>
+</html>
